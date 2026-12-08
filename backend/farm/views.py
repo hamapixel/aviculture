@@ -37,6 +37,7 @@ def snapshot(flock, today):
         "birds": flock.initial - (totals["losses"] or 0),
         "stock": (totals["eggs"] or 0) - (totals["broken"] or 0) - sold,
         "income": flock.sales.filter(date=today).aggregate(total=Sum("amount"))["total"] or 0,
+        "recorded": day is not None,
         "day": day or dict(eggs=0, broken=0, losses=0, feed=0),
         "date": today, "vaccinated": flock.vaccinated, "demo": flock.demo,
     }
@@ -47,7 +48,7 @@ def snapshot(flock, today):
 def flocks(request):
     today = localdate()
     if request.method == "GET":
-        return JsonResponse({"flocks": [snapshot(f, today) for f in Flock.objects.select_related("house").order_by("pk")]})
+        return JsonResponse({"date": today, "flocks": [snapshot(f, today) for f in Flock.objects.select_related("house").order_by("pk")]})
     try:
         data = payload(request)
         names = [data.get(k) for k in ("name", "house")]
