@@ -8,7 +8,7 @@ P01 propose une interface de démonstration pour les élevages de pondeuses. Ell
 docker compose up --build
 ```
 
-Ouvrir http://localhost:5173. Le service Django répond sur http://localhost:8000/health/.
+Ouvrir http://localhost:5173. Le service Django répond sur http://localhost:8051/health/.
 
 Pour essayer l’interface seule avec Node.js 22 ou plus récent, utiliser `npm install` puis `npm run dev`.
 
