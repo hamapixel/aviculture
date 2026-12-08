@@ -47,3 +47,16 @@ nav [aria-current] { color: var(--pine); border-bottom: 3px solid var(--pine); f
 .context select { min-width: 0; max-width: 100%; background: transparent; color: inherit; border: 0; font-weight: inherit; }
 .panel + form { margin-top: 12px; }
 button:disabled { opacity: .65; }
+header { position: relative; background: linear-gradient(125deg,#073e34,#00513e); overflow: hidden; }
+.hen { position: absolute; right: .85rem; bottom: 3.65rem; font-size: 3.2rem; line-height: 1; pointer-events: none; }
+header h1, header .context { position: relative; }
+.stat { background: linear-gradient(135deg,#fffbf3,#faf3e7); padding: clamp(12px,3vw,20px); gap: 5px; }
+.stat svg { width: 28px; height: 28px; stroke-width: 1.7; }
+.stat strong, .panel h2, .panel p { overflow-wrap: anywhere; }
+.context { min-height: 44px; }
+.context svg { flex-shrink: 0; }
+.stepper button { width: 42px; }
+.field { min-height: 58px; }
+.new-lot { margin-top: 16px; }
+.new-lot summary, .demo-link { color: var(--pine); padding: 12px; cursor: pointer; font-weight: 700; }
+.demo-link { background: transparent; border: 0; width: 100%; }
