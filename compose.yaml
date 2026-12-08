@@ -1,0 +1,35 @@
+services:
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+      - frontend_modules:/app/node_modules
+    command: sh -c "npm ci && npm run dev"
+    ports:
+      - "127.0.0.1:5173:5173"
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_PASSWORD: aviculture-local
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: aviculture
+      POSTGRES_USER: aviculture
+      POSTGRES_PASSWORD: aviculture-local
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "aviculture", "-d", "aviculture"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - database:/var/lib/postgresql/data
+volumes:
+  frontend_modules:
+  database:
