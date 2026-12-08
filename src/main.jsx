@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, Bell, CalendarDays, Check, CircleX, Coins, Egg, House, Layers, Plus, Save, Syringe, Wheat } from 'lucide-react';
+import { ArrowLeft, Bell, Bird, PackageOpen, CalendarDays, Check, CircleX, Coins, Egg, House, Layers, Plus, Save, Syringe, Wheat } from 'lucide-react';
 import './styles.css';
 import { request } from './api.js';
 
@@ -13,9 +13,28 @@ const fields = [
 ];
 const format = new Intl.NumberFormat('fr-ML');
 
+function LotForm({ title, flocks, date, busy, onCreate }) {
+  return (
+        <form className="card panel sale" onSubmit={event => {
+          event.preventDefault();
+          onCreate(Object.fromEntries(new FormData(event.currentTarget)));
+        }}>
+          <h2>{title}</h2>
+          <label>Poulailler<input name="house" required maxLength="80" list="houses"/></label>
+          <datalist id="houses">{[...new Set(flocks.map(f => f.house))].map(name => <option key={name} value={name}/>)}</datalist>
+          <label>Nom du lot<input name="name" required maxLength="80"/></label>
+          <label>Date d’arrivée<input name="arrival" type="date" max={date} defaultValue={date} required/></label>
+          <label>Âge à l’arrivée (jours)<input name="age" type="number" min="0" defaultValue="0" required/></label>
+          <label>Effectif initial<input name="initial" type="number" min="1" required/></label>
+          <button disabled={busy} className="primary">Créer le lot</button>
+        </form>
+  );
+}
+
 function App() {
   const [page, setPage] = useState('Accueil');
   const [flocks, setFlocks] = useState([]);
+  const [today, setToday] = useState(null);
   const [selected, setSelected] = useState(null);
   const [entry, setEntry] = useState({});
   const [sale, setSale] = useState({ quantity: 1, unit: 30, price: 3000 });
@@ -29,11 +48,20 @@ function App() {
     try {
       const result = await request('');
       setFlocks(result.flocks);
-      setSelected(result.flocks[0]?.id);
+      setToday(result.date);
+      let remembered;
+      try { remembered = Number(localStorage.getItem('aviculture.activeLot')); } catch {}
+      const active = result.flocks.find(f => f.id === remembered) || result.flocks.find(f => !f.demo);
+      setSelected(active?.id ?? null);
     } catch (error) { setMessage(error.message); }
   }
 
   useEffect(() => { load(); }, []);
+
+  function selectLot(id) {
+    setSelected(id);
+    try { localStorage.setItem('aviculture.activeLot', String(id)); } catch {}
+  }
 
   function go(destination) {
     if (pending.current) return;
@@ -49,39 +77,48 @@ function App() {
     setMessage('');
     try {
       const path = action ? flock.id + '/' + action + '/' : '';
-      const updated = await request(path, { ...data, date: flock.date });
+      const updated = await request(path, { ...data, date: flock?.date || today });
       setFlocks(old => action ? old.map(f => f.id === updated.id ? updated : f) : [...old, updated]);
-      setSelected(updated.id);
+      selectLot(updated.id);
       setPage(destination);
       setMessage(confirmation);
     } catch (error) { setMessage(error.message); }
     finally { pending.current = false; setBusy(false); }
   }
 
-  if (!flock) return <main className="app"><h1>Aviculture</h1><p role="status">{message || 'Chargement des lots…'}</p>{message && <button className="primary" onClick={load}>Réessayer</button>}</main>;
+  if (!today) return <main className="app"><h1>Aviculture</h1><p role="status">{message || 'Chargement des lots…'}</p>{message && <button className="primary" onClick={load}>Réessayer</button>}</main>;
+  const lotForm = <LotForm title={flock ? 'Nouveau lot' : 'Créer mon premier lot'} flocks={flocks} date={today} busy={busy}
+    onCreate={data => submit('', data, 'Lot créé.', 'Accueil')}/>;
+  if (!flock) {
+    const demo = flocks.find(f => f.demo);
+    return <div className="app"><header><div className="brand"><Bird/><div>Aviculture<small>🇲🇱 Mali</small></div></div><h1>Mon élevage</h1></header>
+      <main>{message && <p role="status" className="notice">{message}</p>}{lotForm}
+      {demo && <button className="demo-link" disabled={busy} onClick={() => selectLot(demo.id)}>Explorer le lot de démonstration</button>}</main></div>;
+  }
   const {day, stock, income, vaccinated} = flock;
 
   return <div className="app">
     <header>
-      <div className="brand"><Egg size={30}/><div>Aviculture<small>🇲🇱 Mali</small></div>
+      <div className="brand"><Bird size={32}/><div>Aviculture<small>🇲🇱 Mali</small></div>
         <button className="bell" type="button" aria-label="Rappels de vaccination" onClick={() => go('Vaccins')}><Bell/></button>
       </div>
       {page === 'Saisie du jour' && <button className="back" aria-label="Retour à l’accueil" onClick={() => go('Accueil')}><ArrowLeft/></button>}
+      {page === 'Accueil' && <span className="hen" aria-hidden="true">🐓</span>}
       <h1>{page === 'Accueil' ? 'Aujourd’hui' : page}</h1>
-      <label className="context"><Layers/><select aria-label="Choisir un lot" disabled={busy} value={selected} onChange={event => {
+      <label className="context">{page === 'Accueil' ? <House/> : <Layers/>}<select aria-label="Choisir un lot" disabled={busy} value={selected} onChange={event => {
         const next = flocks.find(f => f.id === Number(event.target.value));
-        setSelected(next.id); setEntry(next.day); setMessage('');
-      }}>{flocks.map(f => <option value={f.id} key={f.id}>{f.house} · {f.name}</option>)}</select></label>
+        selectLot(next.id); setEntry(next.day); setMessage('');
+      }}>{flocks.map(f => <option value={f.id} key={f.id}>{f.house} · {f.name}{f.demo ? ' (démo)' : ''}</option>)}</select></label>
     </header>
     <main>
       {message && <p role="status" className="notice">{message}</p>}
       {page === 'Accueil' && <>
         <div className="stats">
-          {[[Egg, 'Poules', flock.birds], [Egg, 'Œufs du jour', day.eggs],
-            [Layers, 'Stock', stock, 'œufs'], [Coins, 'Ventes', income, 'FCFA']].map(([Icon, label, value, unit]) =>
+          {[[Bird, 'Poules', flock.birds], [Egg, 'Œufs du jour', day.eggs],
+            [PackageOpen, 'Stock', stock, 'œufs'], [Coins, 'Ventes', income, 'FCFA']].map(([Icon, label, value, unit]) =>
             <div className="card stat" key={label}><Icon/><b>{label}</b><strong>{format.format(value)} {unit && <small>{unit}</small>}</strong></div>)}
         </div>
-        <button className="primary" onClick={() => go('Saisie du jour')}><Plus/> Saisir la journée</button>
+        <button className="primary" onClick={() => go('Saisie du jour')}><Plus/> {flock.recorded ? 'Modifier la saisie du jour' : 'Saisir la journée'}</button>
         {flock.demo && !vaccinated && <button className="card reminder" onClick={() => go('Vaccins')}><Syringe/><span><b>Vaccin à venir</b><small>Lot Pondeuses 01 · 12 décembre</small></span></button>}
       </>}
       {page === 'Saisie du jour' && <form onSubmit={event => { event.preventDefault(); submit('day', entry, 'Journée enregistrée.', 'Accueil'); }}>
@@ -97,19 +134,7 @@ function App() {
       </form>}
       {page === 'Lots' && <>
         <section className="card panel"><h2>{flock.name}</h2><p>{flock.house} · {flock.birds} poules · {flock.age} jours</p><button className="primary" onClick={() => go('Saisie du jour')}>Saisir la journée</button></section>
-        <form className="card panel sale" onSubmit={event => {
-          event.preventDefault();
-          submit('', Object.fromEntries(new FormData(event.currentTarget)), 'Lot créé.', 'Accueil');
-        }}>
-          <h2>Nouveau lot</h2>
-          <label>Poulailler<input name="house" required maxLength="80" list="houses"/></label>
-          <datalist id="houses">{[...new Set(flocks.map(f => f.house))].map(name => <option key={name} value={name}/>)}</datalist>
-          <label>Nom du lot<input name="name" required maxLength="80"/></label>
-          <label>Date d’arrivée<input name="arrival" type="date" max={flock.date} defaultValue={flock.date} required/></label>
-          <label>Âge à l’arrivée (jours)<input name="age" type="number" min="0" defaultValue="0" required/></label>
-          <label>Effectif initial<input name="initial" type="number" min="1" required/></label>
-          <button disabled={busy} className="primary">Créer le lot</button>
-        </form>
+        <details className="new-lot"><summary>Créer un lot</summary>{lotForm}</details>
       </>}
       {page === 'Vaccins' && !flock.demo && <p>Aucune vaccination programmée pour ce lot.</p>}
       {page === 'Vaccins' && flock.demo && <>
