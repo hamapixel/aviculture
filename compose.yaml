@@ -16,7 +16,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${AVICULTURE_API_PORT:-8051}:8000"
   db:
     image: postgres:17-alpine
     environment:
