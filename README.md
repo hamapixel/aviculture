@@ -1,15 +1,7 @@
-# Aviculture
+# Aviculture — P02
 
-P01 propose une interface de démonstration pour les élevages de pondeuses. Elle reprend la maquette mobile avec l’accueil, les lots, la saisie du jour, les vaccins et les ventes.
+Depuis la branche P02, démarrer le projet avec `docker compose up -d --build`. Accéder à http://localhost:5173. Le backend répond sur http://localhost:8051/health/.
 
-## Démarrage local
+Django applique les migrations au démarrage. Le volume PostgreSQL conserve les poulaillers, les lots, la saisie du jour et les ventes. Un lot de démonstration reprend les chiffres initiaux de P01. Les anciennes saisies P01 en mémoire ne sont pas récupérables.
 
-```bash
-docker compose up --build
-```
-
-Ouvrir http://localhost:5173. Le service Django répond sur http://localhost:8051/health/.
-
-Pour essayer l’interface seule avec Node.js 22 ou plus récent, utiliser `npm install` puis `npm run dev`.
-
-Les données de démonstration vivent en mémoire et sont réinitialisées au rechargement. Le projet Docker fournit PostgreSQL pour la phase suivante. Le calendrier sanitaire présenté contient des données fictives.
+Dans **Lots**, renseigner le nom du poulailler ou choisir un nom existant, puis créer un lot avec son effectif, sa date et son âge à l’arrivée. Le sélecteur en haut change de lot. Une nouvelle saisie à la même date remplace la précédente. Les journées sont calculées à l’heure de Bamako. Le calendrier vaccinal illustratif reste réservé au lot de démonstration.
